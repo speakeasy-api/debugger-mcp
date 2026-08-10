@@ -18,10 +18,22 @@ export class DebugService {
       : vscode.workspace.workspaceFolders?.[0];
 
     let config: string | vscode.DebugConfiguration;
-    if (typeof req.configuration === 'string') {
-      config = req.configuration;
+    let resolvedConfiguration: unknown = req.configuration;
+    if (typeof resolvedConfiguration === 'string') {
+      try {
+        const parsed = JSON.parse(resolvedConfiguration);
+        if (parsed && typeof parsed === 'object' && 'type' in parsed && 'request' in parsed) {
+          resolvedConfiguration = parsed;
+        }
+      } catch {
+        // Not JSON — treat as a launch.json configuration name below.
+      }
+    }
+
+    if (typeof resolvedConfiguration === 'string') {
+      config = resolvedConfiguration;
     } else {
-      config = req.configuration as vscode.DebugConfiguration;
+      config = resolvedConfiguration as vscode.DebugConfiguration;
       if (req.noDebug) {
         config.noDebug = true;
       }
